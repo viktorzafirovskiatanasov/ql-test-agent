@@ -1,6 +1,7 @@
 {
   "allowedSqlServers": ["localhost\\SQL2016"],
   "allowedSqlDatabases": ["training", "scanfilatlanta"],
+  "allowedTestSiteHosts": [],
   "allowFormSubmitInWebTests": false,
   "maxDiffChars": 60000
 }

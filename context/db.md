@@ -14,6 +14,9 @@ Read-only knowledge for the agent. Never modify the repo.
 - `SET DATEFORMAT dmy` is used, so date literals are day-month-year.
 - Quotes inside values matter (dynamic SQL): test a value containing `'`.
 
+## SQL Server version
+The local test instance is SQL Server 2016: no `STRING_AGG`, `TRIM`, `CONCAT_WS`. Use `FOR XML PATH` for string aggregation.
+
 ## Data
 - Customer databases hold the data: `TestSessions`, `Processes`, `ATEs`, `Assemblies`, `Tests`, `OLAP_*` tables.
 - `QLGDB` holds shared things: `Plants`, `BI_*` dashboard metadata.

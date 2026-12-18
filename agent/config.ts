@@ -19,6 +19,8 @@ export interface RepoConfig {
 export interface Settings {
   allowedSqlServers: string[];
   allowedSqlDatabases: string[];
+  /** Hosts (host or host:port) of the test site(s). Empty = website tests are refused. */
+  allowedTestSiteHosts?: string[];
   allowFormSubmitInWebTests: boolean;
   maxDiffChars: number;
 }

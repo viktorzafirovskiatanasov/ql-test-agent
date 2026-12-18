@@ -2,6 +2,11 @@
   "repos": [
     { "slug": "database", "type": "db", "clone": "workspaces/db" },
     { "slug": "dashboardsmenus", "type": "dashboards", "clone": "workspaces/dashboards" },
-    { "slug": "website", "type": "website", "clone": "workspaces/website" }
+    {
+      "slug": "website",
+      "type": "website",
+      "clone": "workspaces/website",
+      "sparse": ["wp-content/plugins/ql-dashboard", "wp-content/plugins/ql-ai-chat"]
+    }
   ]
 }

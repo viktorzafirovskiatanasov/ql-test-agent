@@ -12,6 +12,8 @@
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint && tsx agent/check-env.ts",
     "tickets": "tsx agent/tickets.ts",
+    "generate": "tsx agent/generate-cli.ts",
+    "test": "tsx agent/test-cli.ts",
     "doctor": "tsx agent/check-env.ts --claude"
   },
   "devDependencies": {
