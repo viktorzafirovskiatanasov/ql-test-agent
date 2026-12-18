@@ -29,7 +29,6 @@ export function jiraConfig() {
 export function bitbucketConfig() {
   return {
     workspace: need("BITBUCKET_WORKSPACE"),
-    username: need("BITBUCKET_USERNAME"),
     token: need("BITBUCKET_TOKEN"),
   };
 }

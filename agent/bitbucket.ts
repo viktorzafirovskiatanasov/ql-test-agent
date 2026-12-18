@@ -1,5 +1,5 @@
 // Read-only Bitbucket Cloud client (needs read scopes only).
-import { basicAuth, bitbucketConfig, type RepoConfig } from "./config.js";
+import { bitbucketConfig, type RepoConfig } from "./config.js";
 
 const API = "https://api.bitbucket.org/2.0";
 
@@ -19,10 +19,10 @@ export interface PullRequest {
 async function bbGet(url: string, accept = "application/json"): Promise<Response> {
   const c = bitbucketConfig();
   const res = await fetch(url.startsWith("http") ? url : API + url, {
-    headers: { Authorization: basicAuth(c.username, c.token), Accept: accept },
+    headers: { Authorization: `Bearer ${c.token}`, Accept: accept },
   });
   if (!res.ok) {
-    const hint = res.status === 401 ? " (check BITBUCKET_USERNAME and BITBUCKET_TOKEN)" : res.status === 404 ? " (check BITBUCKET_WORKSPACE and the repo slug)" : "";
+    const hint = res.status === 401 ? " (check BITBUCKET_TOKEN)" : res.status === 404 ? " (check BITBUCKET_WORKSPACE and the repo slug)" : "";
     throw new Error(`Bitbucket GET ${(url.split("?")[0] ?? url).replace(API, "")} failed: HTTP ${res.status}${hint}`);
   }
   return res;
