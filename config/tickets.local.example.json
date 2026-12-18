@@ -1,0 +1,10 @@
+{
+  "tickets": [
+    {
+      "key": "GEN-0000",
+      "summary": "Short title",
+      "description": "What the ticket says, copied from Jira.",
+      "acceptanceCriteria": ""
+    }
+  ]
+}

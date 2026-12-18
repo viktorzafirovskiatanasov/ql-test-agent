@@ -1,12 +1,26 @@
 import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
+
+export const ROOT = process.cwd();
+export const OUTPUT_DIR = resolve(ROOT, "output");
+export const WORKSPACES_DIR = resolve(ROOT, "workspaces");
 
 export type RepoType = "db" | "dashboards" | "website" | "citm";
 export interface RepoConfig {
   slug: string;
   type: RepoType;
   clone: string;
+  /** Optional sparse-checkout paths (for big repos). */
+  sparse?: string[];
+}
+
+export interface Settings {
+  allowedSqlServers: string[];
+  allowedSqlDatabases: string[];
+  allowFormSubmitInWebTests: boolean;
+  maxDiffChars: number;
 }
 
 function need(name: string): string {
@@ -40,6 +54,32 @@ export function repos(): RepoConfig[] {
   return filled;
 }
 
+export function settings(): Settings {
+  return JSON.parse(readFileSync("config/settings.json", "utf8")) as Settings;
+}
+
+export function sqlConfig() {
+  return {
+    server: process.env.SQL_SERVER?.trim() || "localhost\\SQL2016",
+    database: process.env.SQL_DATABASE?.trim() || "training",
+    timeoutSeconds: Number(process.env.SQL_TIMEOUT_SECONDS || 120),
+  };
+}
+
+export const apiPort = () => Number(process.env.API_PORT || 4310);
+export const claudeMaxTurns = () => Number(process.env.CLAUDE_MAX_TURNS || 40);
+export const postToJira = () => process.env.POST_TO_JIRA?.trim().toLowerCase() === "true";
+
 export function basicAuth(user: string, secret: string): string {
   return "Basic " + Buffer.from(`${user}:${secret}`).toString("base64");
+}
+
+/** Removes anything token-like from text before it is logged or stored. */
+export function redact(text: string): string {
+  let out = text;
+  for (const name of ["JIRA_API_TOKEN", "BITBUCKET_TOKEN", "TEST_SITE_PASSWORD"]) {
+    const v = process.env[name]?.trim();
+    if (v && v.length > 5) out = out.split(v).join("***");
+  }
+  return out.replace(/ATATT[A-Za-z0-9_\-=]{20,}/g, "***");
 }

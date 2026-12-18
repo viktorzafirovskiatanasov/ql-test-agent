@@ -100,7 +100,14 @@ function toTicket(i: RawIssue, ac: string | null): Ticket {
   };
 }
 
+/** Throws unless the credentials are accepted (an unauthenticated search answers 200 with no issues). */
+export async function checkAuth(): Promise<string> {
+  const me = await jiraGet<{ displayName?: string }>("/rest/api/3/myself");
+  return me.displayName ?? "";
+}
+
 export async function findTickets(): Promise<Ticket[]> {
+  await checkAuth();
   const ac = await acceptanceField();
   const fields = ["summary", "status", "description", "components", "labels", ...(ac ? [ac] : [])];
   const out: Ticket[] = [];
@@ -113,6 +120,13 @@ export async function findTickets(): Promise<Ticket[]> {
     nextPageToken = page.nextPageToken;
   } while (nextPageToken);
   return out;
+}
+
+export async function getTicket(key: string): Promise<Ticket> {
+  const ac = await acceptanceField();
+  const fields = ["summary", "status", "description", "components", "labels", ...(ac ? [ac] : [])];
+  const issue = await jiraGet<RawIssue>(`/rest/api/3/issue/${encodeURIComponent(key)}?fields=${fields.join(",")}`);
+  return toTicket(issue, ac);
 }
 
 export interface DevPr {

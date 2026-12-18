@@ -8,3 +8,4 @@ output/*
 *.sqlite-journal
 data/
 dist/
+config/tickets.local.json
