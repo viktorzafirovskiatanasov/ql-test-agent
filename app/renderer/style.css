@@ -92,3 +92,5 @@ pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 
 .warnbox { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
 details > summary { cursor: pointer; color: var(--accent); }
 .runhead { display: flex; gap: 14px; align-items: center; margin: 14px 0 6px; }
+input[type=text] { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); }
+input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }

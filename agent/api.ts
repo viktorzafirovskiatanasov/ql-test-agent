@@ -92,7 +92,9 @@ async function zipTicket(key: string): Promise<string> {
   const zip = resolve(ROOT, "data", "downloads", `${key}-tests.zip`);
   const entries = ["tests.json", "notes.md", "tests"].filter((e) => existsSync(resolve(dir, e)));
   if (entries.length === 0) throw new Error("nothing generated yet");
-  const r = await runProc("tar", ["-a", "-c", "-f", zip, "-C", dir, ...entries], { timeoutMs: 60_000 });
+  // Windows' own bsdtar writes zip with -a; a GNU tar earlier on PATH (Git Bash) would not.
+  const winTar = resolve(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
+  const r = await runProc(existsSync(winTar) ? winTar : "tar", ["-a", "-c", "-f", zip, "-C", dir, ...entries], { timeoutMs: 60_000 });
   if (r.code !== 0) throw new Error(`could not create the zip: ${r.stderr.trim()}`);
   return zip;
 }

@@ -37,6 +37,8 @@ function toast(msg, ms = 5000) {
   toast.t = setTimeout(() => (t.hidden = true), ms);
 }
 
+function show(...nodes) { view.replaceChildren(...nodes.flat().filter((n) => n != null && n !== false && n !== "")); }
+
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString() : "");
 const badge = (r) => h("span", { class: "badge " + (r === "green" ? "green" : r === "red" ? "red" : "") }, r === "green" ? "Green" : r === "red" ? "Red" : "Not run");
 
@@ -107,9 +109,9 @@ async function waitJob(job, onDone) {
 async function renderList() {
   setNav("list");
   const status = await refreshStatus();
-  if (!status) return view.replaceChildren(h("div", { class: "empty" }, "The agent API is not running. Start it with ", h("code", {}, "npm run serve"), " and this page will refresh."), schedule(renderList, 3000) || "");
+  if (!status) return show(h("div", { class: "empty" }, "The agent API is not running. Start it with ", h("code", {}, "npm run serve"), " and this page will refresh."), schedule(renderList, 3000) || "");
   const tickets = await call("/api/tickets");
-  const keyInput = h("input", { type: "text", placeholder: "Add a ticket key, e.g. GEN-2667", size: "26", id: "addkey", style: "padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text)" });
+  const keyInput = h("input", { type: "text", placeholder: "Add a ticket key, e.g. GEN-2667", size: "26", id: "addkey" });
   const syncBtn = h("button", { class: "primary", id: "syncbtn", onclick: async () => {
     const k = keyInput.value.trim().toUpperCase();
     syncBtn.disabled = true;
@@ -129,7 +131,7 @@ async function renderList() {
     h("td", {}, t.generating ? h("span", {}, h("span", { class: "spin" }), "generating") : t.running ? h("span", {}, h("span", { class: "spin" }), "running") : badge(t.lastResult)),
   ));
   const jiraWarn = status.jira.error ? h("div", { class: "warnbox" }, h("strong", {}, "Jira is not reachable: "), status.jira.error, h("div", { class: "small" }, "Tickets can still be added by key; they are read from their Bitbucket pull requests.")) : null;
-  view.replaceChildren(
+  show(
     h("div", { class: "row between" }, h("div", {}, h("h1", {}, "Tickets in \"Deploy to testing\""), h("div", { class: "muted small" }, status.jira.lastSync ? "Last refresh " + fmt(status.jira.lastSync) : "Not refreshed yet")), h("div", { class: "row" }, keyInput, syncBtn)),
     h("div", { style: "height:14px" }),
     jiraWarn,
@@ -155,7 +157,7 @@ function resultBlock(r, key, outputDir) {
 async function renderTicket(key) {
   setNav("list");
   let d;
-  try { d = await call("/api/tickets/" + key); } catch (e) { return view.replaceChildren(h("div", { class: "empty" }, e.message)); }
+  try { d = await call("/api/tickets/" + key); } catch (e) { return show(h("div", { class: "empty" }, e.message)); }
   const t = d.ticket;
   const busy = d.generating || d.running;
   const act = async (fn) => { try { const job = await fn(); waitJob(job, (j) => { toast(j.status === "done" ? j.message : "Failed: " + j.message, 9000); renderTicket(key); }); renderTicket(key); } catch (e) { toast(e.message); } };
@@ -192,7 +194,7 @@ async function renderTicket(key) {
         h("td", {}, resultBlock(x.latest, key, d.outputDir)),
         h("td", {}, h("div", { class: "row", style: "flex-direction:column;align-items:stretch" },
           h("button", { disabled: busy, onclick: () => act(() => call(`/api/tickets/${key}/run`, { testIds: [x.id] })) }, "Run"),
-          h("button", { onclick: () => { open ? openScripts.delete(x.id) : openScripts.add(x.id); renderTicket(key); } }, open ? "Hide script" : "View script"),
+          h("button", { onclick: () => { if (open) openScripts.delete(x.id); else openScripts.add(x.id); renderTicket(key); } }, open ? "Hide script" : "View script"),
           h("button", { onclick: () => qlApp.openFile(key, x.file).then((m) => m && toast(m)) }, "Open file")))),
       ...(open ? [h("tr", {}, h("td", { colspan: "5" }, pre))] : [])];
     }))) : h("div", { class: "card empty" }, d.generating ? "" : "No tests yet. Press Generate tests.");
@@ -200,7 +202,7 @@ async function renderTicket(key) {
   const notes = d.notes ? h("div", { class: "card" }, h("strong", {}, "Claude's notes"), md(d.notes)) : null;
 
   const runsBox = h("div", { id: "runs" });
-  view.replaceChildren(header, genNote, prs, h("h2", {}, "Tests ", h("span", { class: "muted small" }, "(AI-generated, review before relying on them)")), tests, notes, h("h2", {}, "Run history"), runsBox);
+  show(header, genNote, prs, h("h2", {}, "Tests ", h("span", { class: "muted small" }, "(AI-generated, review before relying on them)")), tests, notes, h("h2", {}, "Run history"), runsBox);
   call(`/api/tickets/${key}/runs`).then((runs) => {
     runsBox.replaceChildren(...(runs.length ? runs.map((r) => {
       const pass = r.results.filter((x) => x.passed === 1).length;
@@ -215,9 +217,9 @@ async function renderTicket(key) {
 async function renderSettings() {
   setNav("settings");
   const s = await refreshStatus();
-  if (!s) return view.replaceChildren(h("div", { class: "empty" }, "The agent API is not running."), schedule(renderSettings, 3000) || "");
+  if (!s) return show(h("div", { class: "empty" }, "The agent API is not running."), schedule(renderSettings, 3000) || "");
   const kv = (k, v) => [h("div", {}, k), h("div", {}, v)];
-  view.replaceChildren(
+  show(
     h("h1", {}, "Settings"),
     h("p", { class: "muted" }, "Read only. Tokens and passwords live in the agent's .env file and are never shown or edited here."),
     h("div", { class: "card kv" },
@@ -234,6 +236,7 @@ async function renderSettings() {
 
 function route() {
   clearTimeout(timer);
+  refreshStatus();
   const hash = location.hash || "#/";
   const m = /^#\/t\/([A-Za-z0-9-]+)$/.exec(hash);
   if (m) return renderTicket(m[1].toUpperCase());

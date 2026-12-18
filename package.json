@@ -15,6 +15,8 @@
     "generate": "tsx agent/generate-cli.ts",
     "test": "tsx agent/test-cli.ts",
     "serve": "tsx agent/serve.ts",
+    "app": "electron app/main.cjs",
+    "selftest:web": "tsx agent/selftest-web.ts",
     "doctor": "tsx agent/check-env.ts --claude"
   },
   "devDependencies": {
@@ -22,6 +24,7 @@
     "@types/node": "^26.6.12",
     "electron": "^45.8.2",
     "eslint": "^10.17.0",
+    "globals": "^17.15.0",
     "playwright": "^1.66.1",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
