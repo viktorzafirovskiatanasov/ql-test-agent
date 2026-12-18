@@ -11,6 +11,14 @@ if (process.env.ANTHROPIC_API_KEY) {
 for (const f of ["config/repos.json", "config/settings.json", ".env.example"]) {
   if (!existsSync(f)) problems.push(`missing ${f}`);
 }
+for (const f of ["config/repos.json", "config/settings.json"]) {
+  if (!existsSync(f)) continue;
+  try {
+    JSON.parse(readFileSync(f, "utf8"));
+  } catch (e) {
+    problems.push(`${f} is not valid JSON: ${(e as Error).message}`);
+  }
+}
 for (const f of ["db.md", "dashboards.md", "website.md", "test-style.md"]) {
   if (!existsSync(`context/${f}`)) problems.push(`missing context/${f}`);
 }
