@@ -1,0 +1,10 @@
+node_modules/
+.env
+workspaces/*
+!workspaces/.gitkeep
+output/*
+!output/.gitkeep
+*.sqlite
+*.sqlite-journal
+data/
+dist/

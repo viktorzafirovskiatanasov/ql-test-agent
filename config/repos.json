@@ -1,0 +1,7 @@
+{
+  "repos": [
+    { "slug": "", "type": "db", "clone": "workspaces\db" },
+    { "slug": "", "type": "dashboards", "clone": "workspaces\dashboards" },
+    { "slug": "", "type": "website", "clone": "workspaces\website" }
+  ]
+}
