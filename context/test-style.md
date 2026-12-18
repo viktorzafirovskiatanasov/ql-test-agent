@@ -6,7 +6,7 @@ Write tests for **what the ticket says should now be true**, not only for what t
 
 ## SQL (procedure or dashboard ticket)
 - **Signature:** the procedure exists, with the parameters the ticket and the calling dashboards need.
-- **Real call:** run it with parameters from the dashboards' defaults or chosen from the test data (real plants, processes, assemblies in `training`/`scanfil`, a period that has data). It must not error.
+- **Real call:** run it with parameters from the dashboards' defaults or chosen from the test data (real plants, processes, assemblies in `training`/`scanfilatlanta`, a period that has data). It must not error.
 - **Shape:** result columns match the calling charts' `Columns`.
 - **Behaviour:** the specific thing the ticket changed (new filter, fixed bug, new column), checked with a query that should now give the expected answer.
 - **Edges (if relevant):** empty period, an "all" filter, a value with a quote in it.

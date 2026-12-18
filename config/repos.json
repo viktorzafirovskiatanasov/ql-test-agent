@@ -1,7 +1,7 @@
 {
   "repos": [
-    { "slug": "", "type": "db", "clone": "workspaces/db" },
-    { "slug": "", "type": "dashboards", "clone": "workspaces/dashboards" },
-    { "slug": "", "type": "website", "clone": "workspaces/website" }
+    { "slug": "database", "type": "db", "clone": "workspaces/db" },
+    { "slug": "dashboardsmenus", "type": "dashboards", "clone": "workspaces/dashboards" },
+    { "slug": "website", "type": "website", "clone": "workspaces/website" }
   ]
 }
