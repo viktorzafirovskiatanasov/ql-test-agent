@@ -14,12 +14,15 @@
     "tickets": "tsx agent/tickets.ts",
     "generate": "tsx agent/generate-cli.ts",
     "test": "tsx agent/test-cli.ts",
+    "serve": "tsx agent/serve.ts",
     "doctor": "tsx agent/check-env.ts --claude"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
+    "electron": "^45.8.2",
     "eslint": "^10.17.0",
+    "playwright": "^1.66.1",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0"

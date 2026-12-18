@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' http://127.0.0.1:* http://localhost:* data:; connect-src http://127.0.0.1:* http://localhost:*">
+  <title>QL Test Agent</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#/">QL Test Agent</a>
+    <nav>
+      <a href="#/" data-nav="list">Tickets</a>
+      <a href="#/settings" data-nav="settings">Settings</a>
+    </nav>
+    <span class="spacer"></span>
+    <span id="apistate" class="pill">connecting...</span>
+  </header>
+  <div class="banner">AI-generated tests: review before relying on them.</div>
+  <main id="view"></main>
+  <div id="toast" class="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

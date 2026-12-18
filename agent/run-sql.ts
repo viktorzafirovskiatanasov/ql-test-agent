@@ -62,7 +62,8 @@ export function validateSql(sql: string): string | null {
 
 function sqlcmdArgs(server: string, database: string, file: string, timeoutSeconds: number): string[] {
   // -b: non-zero exit on error. -y 0: no truncation of long values. -f: UTF-8 in and out. -t: query timeout.
-  return ["-S", server, "-E", "-d", database, "-i", file, "-b", "-y", "0", "-s", "\t", "-f", "65001", "-t", String(timeoutSeconds)];
+  // -I: QUOTED_IDENTIFIER ON (sqlcmd's default is OFF, which indexed views and many procedures reject).
+  return ["-S", server, "-E", "-d", database, "-i", file, "-b", "-I", "-y", "0", "-s", "\t", "-f", "65001", "-t", String(timeoutSeconds)];
 }
 
 function connectionHint(text: string): string {
