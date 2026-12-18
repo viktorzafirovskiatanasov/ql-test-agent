@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint && tsx agent/check-env.ts",
+    "tickets": "tsx agent/tickets.ts",
     "doctor": "tsx agent/check-env.ts --claude"
   },
   "devDependencies": {
