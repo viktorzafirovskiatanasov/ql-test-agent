@@ -3,7 +3,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["node_modules/**", "workspaces/**", "output/**", "data/**", "app/dist/**"] },
+  { ignores: ["node_modules/**", "workspaces/**", "output/**", "data/**", "demo-saved/**", "app/dist/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   // Electron main/preload: CommonJS with Node globals.
