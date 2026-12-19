@@ -1,0 +1,50 @@
+[
+  {
+    "id": "T1",
+    "type": "playwright",
+    "title": "Anonymous visitors are refused on action URLs",
+    "why": "The ticket says dashboard actions by URL are blocked for visitors who are not members of the site.",
+    "file": "tests/T1-anonymous-actions-denied.cjs",
+    "expects": "Every action URL requested without a login answers with status 200 and the body \"0\"."
+  },
+  {
+    "id": "T2",
+    "type": "playwright",
+    "title": "Administrator sees and can use the Production Line settings menu",
+    "why": "The ticket shows the Production Line settings menu to administrators and keeps cross-customer commands for super admins.",
+    "file": "tests/T2-production-line-settings-menu.cjs",
+    "expects": "Plants, processes and stations have edit and add/copy icons, the plant edit dialog loads its data, and Update All Customers and Change Server appear only for super admins."
+  },
+  {
+    "id": "T3",
+    "type": "playwright",
+    "title": "Delete, move and send are for super admins only",
+    "why": "The ticket says delete, move and send command actions in Production Line stay with super admins only.",
+    "file": "tests/T3-destructive-actions-super-admin-only.cjs",
+    "expects": "A site administrator who is not a super admin sees no remove, up, down or send icons. Fails as NOT VERIFIED if the test user is a super admin."
+  },
+  {
+    "id": "T4",
+    "type": "playwright",
+    "title": "Manage Users sends the form token and limits roles",
+    "why": "The ticket requires a form token to add users or change roles and limits new roles to administrator or subscriber.",
+    "file": "tests/T4-manage-users-token-and-roles.cjs",
+    "expects": "The change role, add user and CSV forms contain the token, the delete request includes it (intercepted, nothing deleted), and only the two roles are offered."
+  },
+  {
+    "id": "T5",
+    "type": "playwright",
+    "title": "Work order export resists SQL injection",
+    "why": "The ticket says SQL injection in the work order export is prevented.",
+    "file": "tests/T5-work-order-export-injection.cjs",
+    "expects": "The normal export returns data, injected search and workID values return no data, and a search containing a quote does not error."
+  },
+  {
+    "id": "T6",
+    "type": "playwright",
+    "title": "Assembly list resists SQL injection",
+    "why": "The ticket says SQL injection in the assembly list is prevented.",
+    "file": "tests/T6-assembly-list-injection.cjs",
+    "expects": "An injected \"0 AND 1=0\" returns the same non-empty list as \"0\"."
+  }
+]

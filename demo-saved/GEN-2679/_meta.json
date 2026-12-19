@@ -1,0 +1,43 @@
+{
+  "ticket": {
+    "key": "GEN-2679",
+    "summary": "Show Production Line settings menu to administrators",
+    "status": "(Jira not reachable)",
+    "description": "* Block dashboard actions by URL for visitors who are not members of the site\n* Allow main site actions only for super admins\n* Require site admin and a form token to add users or change roles\n* Prevent role changes for users of other sites and super admins\n* Limit new user roles to administrator or subscriber\n* Keep delete, move and send command actions in Production Line for super admins only\n* Check that stations, plants and processes belong to the user's company in Production Line, Maintenance and Qualification\n* Prevent SQL injection in the assembly list and the work order export\n* Log denied requests\n\n‌",
+    "acceptanceCriteria": "",
+    "components": [],
+    "labels": [],
+    "url": "",
+    "source": "local"
+  },
+  "changeTypes": [
+    "website"
+  ],
+  "prs": [
+    {
+      "ticketKey": "GEN-2679",
+      "repoSlug": "website",
+      "repoType": "website",
+      "prId": 1732,
+      "title": "GEN-2679: Show Production Line settings menu to administrators",
+      "description": "* Block dashboard actions by URL for visitors who are not members of the site\n* Allow main site actions only for super admins\n* Require site admin and a form token to add users or change roles\n* Prevent role changes for users of other sites and super admins\n* Limit new user roles to administrator or subscriber\n* Keep delete, move and send command actions in Production Line for super admins only\n* Check that stations, plants and processes belong to the user's company in Production Line, Maintenance and Qualification\n* Prevent SQL injection in the assembly list and the work order export\n* Log denied requests\n\n‌",
+      "state": "MERGED",
+      "url": "https://bitbucket.org/qualitylinebb/website/pull-requests/1732",
+      "sourceBranch": "GEN-2679",
+      "destBranch": "stage",
+      "commit": "fc2d58b8d3e0",
+      "files": [
+        "wp-content/plugins/ql-dashboard/inc/addUser.class.php",
+        "wp-content/plugins/ql-dashboard/inc/assemblies.class.php",
+        "wp-content/plugins/ql-dashboard/inc/helpers/statics.class.php",
+        "wp-content/plugins/ql-dashboard/inc/maintenance.class.php",
+        "wp-content/plugins/ql-dashboard/inc/manageUsers.class.php",
+        "wp-content/plugins/ql-dashboard/inc/productionlines.class.php",
+        "wp-content/plugins/ql-dashboard/inc/ql.class.php",
+        "wp-content/plugins/ql-dashboard/inc/qualification.class.php",
+        "wp-content/plugins/ql-dashboard/inc/workingOrderEntry.class.php",
+        "wp-content/plugins/ql-dashboard/js/manageUsers.js"
+      ]
+    }
+  ]
+}

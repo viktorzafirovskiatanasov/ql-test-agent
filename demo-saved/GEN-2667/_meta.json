@@ -1,0 +1,76 @@
+{
+  "ticket": {
+    "key": "GEN-2667",
+    "summary": "Retests dashboard — issues",
+    "status": "(Jira not reachable)",
+    "description": "* Include AOI in the timeline merge and align ISO week keys. Apply slot and plant filters, fix subtest labels, and order results.\n\n‌",
+    "acceptanceCriteria": "",
+    "components": [],
+    "labels": [],
+    "url": "",
+    "source": "local"
+  },
+  "changeTypes": [
+    "db",
+    "dashboards"
+  ],
+  "prs": [
+    {
+      "ticketKey": "GEN-2667",
+      "repoSlug": "database",
+      "repoType": "db",
+      "prId": 2001,
+      "title": "GEN-2667 Retests dashboard — issues",
+      "description": "* Include AOI in the timeline merge and align ISO week keys. Apply slot and plant filters, fix subtest labels, and order results.\n\n‌",
+      "state": "MERGED",
+      "url": "https://bitbucket.org/qualitylinebb/database/pull-requests/2001",
+      "sourceBranch": "GEN-2667",
+      "destBranch": "stage",
+      "commit": "28336198e475",
+      "files": [
+        "VisualStudioDatabaseProject/QLGDB/QLGDB/dbo/QLGDB_and_Customer_Creation/QLGDB_and_Customers/IT_MergeOLTPandOLAP_RetestsTimeLine.sql",
+        "VisualStudioDatabaseProject/QLGDB/QLGDB/dbo/QLGDB_and_Customer_Creation/QLGDB_and_Customers/OLAP_BI_FailedSerialsPerTest_Retests_Optimized.sql",
+        "VisualStudioDatabaseProject/QLGDB/QLGDB/dbo/QLGDB_and_Customer_Creation/QLGDB_and_Customers/OLAP_BI_RetestedSerials.sql",
+        "VisualStudioDatabaseProject/QLGDB/QLGDB/dbo/QLGDB_and_Customer_Creation/QLGDB_and_Customers/OLAP_BI_RetestsTimeLine.sql",
+        "VisualStudioDatabaseProject/QLGDB/QLGDB/dbo/Specific Customer/Emerson/IT_MergeOLTPandOLAP_RetestsTimeLine.sql",
+        "VisualStudioDatabaseProject/QLGDB/QLGDB/dbo/Specific Customer/Flex/OLAP_BI_FailedSerialsPerTest_Retests_Optimized.sql",
+        "VisualStudioDatabaseProject/QLGDB/QLGDB/dbo/Specific Customer/google/OLAP_BI_RetestedSerials.sql",
+        "VisualStudioDatabaseProject/QLGDB/QLGDB/dbo/Specific Customer/google/OLAP_BI_RetestsTimeLine.sql",
+        "VisualStudioDatabaseProject/QLGDB/QLGDB/dbo/Specific Customer/scanfil/IT_MergeOLTPandOLAP_RetestsTimeLine.sql",
+        "VisualStudioDatabaseProject/QLGDB/QLGDB/dbo/Specific Customer/scanfil/OLAP_BI_FailedSerialsPerTest_Retests_Optimized.sql",
+        "VisualStudioDatabaseProject/QLGDB/QLGDB/dbo/Specific Customer/scanfil/OLAP_BI_RetestedSerials.sql",
+        "VisualStudioDatabaseProject/QLGDB/QLGDB/dbo/Specific Customer/scanfil/OLAP_BI_RetestedSerials_WO.sql",
+        "VisualStudioDatabaseProject/QLGDB/QLGDB/dbo/Specific Customer/scanfil/OLAP_BI_RetestsTimeLine.sql",
+        "VisualStudioDatabaseProject/QLGDB/QLGDB/dbo/Specific Customer/scanfilatlanta/IT_MergeOLTPandOLAP_RetestsTimeLine.sql",
+        "VisualStudioDatabaseProject/QLGDB/QLGDB/dbo/Specific Customer/tdklamda/IT_MergeOLTPandOLAP_RetestsTimeLine.sql",
+        "VisualStudioDatabaseProject/QLGDB/QLGDB/dbo/Specific Customer/technosert/IT_MergeOLTPandOLAP_RetestsTimeLine.sql"
+      ]
+    },
+    {
+      "ticketKey": "GEN-2667",
+      "repoSlug": "dashboardsmenus",
+      "repoType": "dashboards",
+      "prId": 734,
+      "title": "GEN-2667 Retests dashboard — issues",
+      "description": "* Correct drilldown targets and date-aware station options.Pass the plant filter to Retested Serials and fix Result File help text.\n\n‌",
+      "state": "MERGED",
+      "url": "https://bitbucket.org/qualitylinebb/dashboardsmenus/pull-requests/734",
+      "sourceBranch": "GEN-2667",
+      "destBranch": "stage",
+      "commit": "eef941256d4e",
+      "files": [
+        "Dashboards/Emerson/Emerson_RetestsRRTPParetoAssyandTs.json",
+        "Dashboards/Scanfil/Scanfil_RetestedSerialsScanfil.json",
+        "Dashboards/Scanfil/Scanfil_RetestedSerialsWO.json",
+        "Dashboards/Scanfil/Scanfil_RetestsRRTPParetoAssyandTsScanfil.json",
+        "Dashboards/TDKLamda/TDKLamda_ResultFileOLAPretestTDKLamda.json",
+        "Dashboards/TDKLamda/TDKLamda_RetestedSerialsTDKLamda.json",
+        "Dashboards/TDKLamda/TDKLamda_RetestsRRTPParetoAssyandTsTDKLamda.json",
+        "Dashboards/core/Retest/ResultFile OLAP- retest/General_ResultFileOLAPretest.json",
+        "Dashboards/core/Retest/Retested serials/General_RetestedSerials.json",
+        "Dashboards/core/Retest/Retests ParetoOfFailedTestsForTestingStationAssemblyPair OLAP/General_RetestsParetoOfFailedTestsForTestingStationAssemblyPairOLAP.json",
+        "Dashboards/core/Retest/Retests RR TP Pareto Assy and TS/General_RetestsRRTPParetoAssyandTs.json"
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 // Electron main process. The app is a thin client of the local API: it holds no tokens and no database connection.
 const { app, BrowserWindow, ipcMain, dialog, shell } = require("electron");
+const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -70,5 +71,38 @@ ipcMain.handle("download-zip", async (e, ticketKey) => {
 
 ipcMain.handle("open-external", (_e, url) => (/^https:\/\//.test(String(url)) ? shell.openExternal(String(url)) : undefined));
 
-app.whenReady().then(createWindow);
+// Convenience: if no API answers on the local address, start the agent's API as a child process.
+// (The app itself stays a thin client; set QL_START_API=0 to never do this, e.g. when the API runs on a server.)
+let apiProc = null;
+async function ensureApi() {
+  try {
+    if ((await api("/api/status")).ok) return;
+  } catch {
+    // not running
+  }
+  if (process.env.QL_START_API === "0" || !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(API)) return;
+  const root = path.resolve(__dirname, "..");
+  apiProc = spawn(process.execPath, [path.join(root, "node_modules", "tsx", "dist", "cli.mjs"), "agent/serve.ts"], {
+    cwd: root,
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+    windowsHide: true,
+    stdio: "ignore",
+  });
+  for (let i = 0; i < 40; i++) {
+    await new Promise((r) => setTimeout(r, 500));
+    try {
+      if ((await api("/api/status")).ok) return;
+    } catch {
+      // keep waiting
+    }
+  }
+}
+
+app.whenReady().then(async () => {
+  await ensureApi();
+  createWindow();
+});
+app.on("will-quit", () => {
+  if (apiProc) apiProc.kill();
+});
 app.on("window-all-closed", () => app.quit());

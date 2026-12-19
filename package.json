@@ -10,11 +10,12 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "check": "npm run typecheck && npm run lint && tsx agent/check-env.ts",
+    "check": "npm run typecheck && npm run lint && tsx agent/check-env.ts && tsx agent/unit-checks.ts",
     "tickets": "tsx agent/tickets.ts",
     "generate": "tsx agent/generate-cli.ts",
     "test": "tsx agent/test-cli.ts",
     "serve": "tsx agent/serve.ts",
+    "demo": "tsx agent/demo.ts",
     "app": "electron app/main.cjs",
     "selftest:web": "tsx agent/selftest-web.ts",
     "doctor": "tsx agent/check-env.ts --claude"

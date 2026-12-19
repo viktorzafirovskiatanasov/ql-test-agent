@@ -1,0 +1,58 @@
+[
+  {
+    "id": "T1",
+    "type": "sql",
+    "title": "Merge includes AOI sessions",
+    "why": "The ticket says AOI must be included in the timeline merge.",
+    "file": "tests/T1_merge_includes_aoi.sql",
+    "expects": "After merging a recent range that contains AOI sessions, every eligible AOI session is in OLAP_RetestsTimeLine."
+  },
+  {
+    "id": "T2",
+    "type": "sql",
+    "title": "Merged week keys are ISO year-week across New Year",
+    "why": "The ticket asks to align ISO week keys, and the year boundary is where they break.",
+    "file": "tests/T2_merge_iso_week_keys.sql",
+    "expects": "Every merged session dated 29 Dec 2025 to 4 Jan 2026 (in the processed range) has Week = 2026-01."
+  },
+  {
+    "id": "T3",
+    "type": "sql",
+    "title": "Weekly timeline matches data across the year boundary",
+    "why": "The timeline's week keys must line up with the merged data so no week shows zero or is shifted.",
+    "file": "tests/T3_timeline_week_resolution.sql",
+    "expects": "For 17 Dec 2025 to 13 Jan 2026 the procedure returns weeks 2025-51 to 2026-03 with the same quantity and rate as computed directly from the data."
+  },
+  {
+    "id": "T4",
+    "type": "sql",
+    "title": "Retested Serials applies the plant filter",
+    "why": "The dashboard now passes Plants to Retested Serials and the ticket says the filter must apply.",
+    "file": "tests/T4_retested_serials_plant_filter.sql",
+    "expects": "With one plant the result equals the data for that plant, an unknown plant returns nothing, and omitting the plant still works."
+  },
+  {
+    "id": "T5",
+    "type": "sql",
+    "title": "Failed Units by Test: all slots, labels and order",
+    "why": "The ticket fixes subtest labels and result order, and the drilldown must still list the units the Pareto chart counted.",
+    "file": "tests/T5_failed_units_all_slots_labels_order.sql",
+    "expects": "With all slots selected, the row count matches the Pareto logic, every Test Name equals the clicked label, and rows are numbered in serial and date order."
+  },
+  {
+    "id": "T6",
+    "type": "sql",
+    "title": "Failed Units by Test applies the slot filter",
+    "why": "The ticket says the slot filter must be applied; before the change it was ignored.",
+    "file": "tests/T6_failed_units_slot_filter.sql",
+    "expects": "A real slot returns the rows expected for that slot only, and a slot that does not exist returns no rows."
+  },
+  {
+    "id": "T7",
+    "type": "playwright",
+    "title": "Retests dashboard loads without errors",
+    "why": "The ticket changes this dashboard's definition and the procedures behind it, so the page must still show its charts.",
+    "file": "tests/T7_retests_dashboard.cjs",
+    "expects": "The Retests page opens from the menu, shows its four chart titles, has no console errors and saves a screenshot."
+  }
+]
