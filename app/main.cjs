@@ -35,6 +35,10 @@ function createWindow() {
     if (!url.startsWith("file://")) e.preventDefault();
   });
   if (smokeOut) {
+    // Smoke mode (used to check the screens): print renderer errors, take a screenshot, quit.
+    win.webContents.on("console-message", (_e, level, message) => {
+      if (level >= 2) console.log("RENDERER ERROR:", message);
+    });
     setTimeout(async () => {
       const img = await win.webContents.capturePage();
       fs.writeFileSync(smokeOut, img.toPNG());

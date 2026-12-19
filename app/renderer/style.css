@@ -94,3 +94,10 @@ details > summary { cursor: pointer; color: var(--accent); }
 .runhead { display: flex; gap: 14px; align-items: center; margin: 14px 0 6px; }
 input[type=text] { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); }
 input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.gap14 { height: 14px; }
+.mt10 { margin-top: 10px; }
+.mt6 { margin-top: 6px; }
+.w34 { width: 34%; }
+.detail.plain { color: var(--text); }
+.row.col { flex-direction: column; align-items: stretch; }
+.runhead.first { margin-top: 0; }

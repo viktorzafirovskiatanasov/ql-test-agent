@@ -133,7 +133,7 @@ async function renderList() {
   const jiraWarn = status.jira.error ? h("div", { class: "warnbox" }, h("strong", {}, "Jira is not reachable: "), status.jira.error, h("div", { class: "small" }, "Tickets can still be added by key; they are read from their Bitbucket pull requests.")) : null;
   show(
     h("div", { class: "row between" }, h("div", {}, h("h1", {}, "Tickets in \"Deploy to testing\""), h("div", { class: "muted small" }, status.jira.lastSync ? "Last refresh " + fmt(status.jira.lastSync) : "Not refreshed yet")), h("div", { class: "row" }, keyInput, syncBtn)),
-    h("div", { style: "height:14px" }),
+    h("div", { class: "gap14" }),
     jiraWarn,
     tickets.length
       ? h("table", {}, h("thead", {}, h("tr", {}, ["Key", "Summary", "Status", "Change type", "Tests", "Last result"].map((c) => h("th", {}, c)))), h("tbody", {}, rows))
@@ -171,10 +171,10 @@ async function renderTicket(key) {
         h("button", { disabled: busy, onclick: () => act(() => call(`/api/tickets/${key}/generate`, { force: true })) }, d.generating ? "Generating..." : d.tests.length ? "Regenerate" : "Generate tests"),
         h("button", { disabled: d.tests.length === 0, onclick: async () => { const r = await qlApp.downloadZip(key); toast(r.saved ? "Saved " + r.saved : r.error || "Cancelled"); } }, "Download all"),
         h("button", { onclick: () => qlApp.openFolder(key).then((m) => m && toast(m)) }, "Open folder"))),
-    t.description ? h("details", { style: "margin-top:10px" }, h("summary", {}, "Ticket text"), h("div", { class: "detail", style: "color:var(--text)" }, t.description + (t.acceptanceCriteria ? "\n\nAcceptance criteria:\n" + t.acceptanceCriteria : ""))) : null,
+    t.description ? h("details", { class: "mt10" }, h("summary", {}, "Ticket text"), h("div", { class: "detail plain" }, t.description + (t.acceptanceCriteria ? "\n\nAcceptance criteria:\n" + t.acceptanceCriteria : ""))) : null,
   );
 
-  const prs = h("div", { class: "card" }, h("strong", {}, "Pull requests"), d.prs.length ? d.prs.map((p) => h("div", { style: "margin-top:6px" },
+  const prs = h("div", { class: "card" }, h("strong", {}, "Pull requests"), d.prs.length ? d.prs.map((p) => h("div", { class: "mt6" },
     h("span", { class: "chip" }, p.repoType), h("a", { href: p.url, onclick: (e) => { e.preventDefault(); qlApp.openExternal(p.url); } }, `${p.repoSlug}#${p.prId}`), ` [${p.state}] ${p.sourceBranch} -> ${p.destBranch}: ${p.title}`,
     h("details", {}, h("summary", { class: "small" }, `${p.files.length} changed file(s)`), h("pre", {}, p.files.join("\n"))))) : h("div", { class: "muted" }, "No pull request found. The source branch name must contain the ticket key."));
 
@@ -192,7 +192,7 @@ async function renderTicket(key) {
         h("td", {}, x.why),
         h("td", {}, x.expects),
         h("td", {}, resultBlock(x.latest, key, d.outputDir)),
-        h("td", {}, h("div", { class: "row", style: "flex-direction:column;align-items:stretch" },
+        h("td", {}, h("div", { class: "row col" },
           h("button", { disabled: busy, onclick: () => act(() => call(`/api/tickets/${key}/run`, { testIds: [x.id] })) }, "Run"),
           h("button", { onclick: () => { if (open) openScripts.delete(x.id); else openScripts.add(x.id); renderTicket(key); } }, open ? "Hide script" : "View script"),
           h("button", { onclick: () => qlApp.openFile(key, x.file).then((m) => m && toast(m)) }, "Open file")))),
@@ -207,8 +207,8 @@ async function renderTicket(key) {
     runsBox.replaceChildren(...(runs.length ? runs.map((r) => {
       const pass = r.results.filter((x) => x.passed === 1).length;
       return h("div", { class: "card" },
-        h("div", { class: "runhead", style: "margin-top:0" }, h("strong", {}, `Run #${r.id}`), h("span", { class: "muted small" }, `${fmt(r.started_at)} | by ${r.triggered_by} | database ${r.database_name}`), h("span", { class: "badge " + (pass === r.results.length ? "green" : "red") }, `${pass}/${r.results.length} passed`)),
-        h("table", {}, h("tbody", {}, r.results.map((x) => h("tr", {}, h("td", { style: "width:34%" }, x.title || x.test_id), h("td", {}, resultBlock(x, key, d.outputDir)))))));
+        h("div", { class: "runhead first" }, h("strong", {}, `Run #${r.id}`), h("span", { class: "muted small" }, `${fmt(r.started_at)} | by ${r.triggered_by} | database ${r.database_name}`), h("span", { class: "badge " + (pass === r.results.length ? "green" : "red") }, `${pass}/${r.results.length} passed`)),
+        h("table", {}, h("tbody", {}, r.results.map((x) => h("tr", {}, h("td", { class: "w34" }, x.title || x.test_id), h("td", {}, resultBlock(x, key, d.outputDir)))))));
     }) : [h("div", { class: "muted" }, "Nothing has been run yet.")]));
   }).catch(() => {});
   if (busy) schedule(() => renderTicket(key), 2500);
