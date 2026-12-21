@@ -6,6 +6,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const base = String(process.env.TEST_SITE_URL || '').replace(/\/+$/, '');
 
+const login = page => require(process.env.QL_LOGIN_HELPER)(page, base);
+
 (async () => {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge', headless: true });
   try {
@@ -13,11 +15,7 @@ const base = String(process.env.TEST_SITE_URL || '').replace(/\/+$/, '');
     const errors = [];
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('pageerror', e => errors.push(e.message));
-    await page.goto(base + '/wp-login.php');
-    await page.fill('#user_login', process.env.TEST_SITE_USER);
-    await page.fill('#user_pass', process.env.TEST_SITE_PASSWORD);
-    await Promise.all([page.waitForNavigation(), page.click('#wp-submit')]);
-    assert.ok(!/wp-login\.php/.test(page.url()), 'Login failed');
+    await login(page);
     await page.screenshot({ path: path.join(process.env.SCREENSHOT_DIR || '.', 'T6.png') });
 
     // This POST only reads the list of assemblies.

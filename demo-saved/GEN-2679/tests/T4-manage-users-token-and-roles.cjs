@@ -6,14 +6,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const base = String(process.env.TEST_SITE_URL || '').replace(/\/+$/, '');
 
-async function login(page) {
-  await page.goto(base + '/wp-login.php');
-  await page.fill('#user_login', process.env.TEST_SITE_USER);
-  await page.fill('#user_pass', process.env.TEST_SITE_PASSWORD);
-  await Promise.all([page.waitForNavigation(), page.click('#wp-submit')]);
-  assert.ok(!/wp-login\.php/.test(page.url()), 'Login failed');
-  if (!(await page.locator('.sidebar nav > ul.nav').count())) await page.goto(base + '/');
-}
+const login = page => require(process.env.QL_LOGIN_HELPER)(page, base);
 
 async function openMenu(page, pattern) {
   const depth = await page.evaluate(source => {

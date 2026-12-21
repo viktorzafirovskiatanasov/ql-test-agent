@@ -1,10 +1,10 @@
 // Finds tickets and their PRs and stores them. Read only towards Jira and Bitbucket.
 import { existsSync, readFileSync } from "node:fs";
 import { findPullRequests, type PullRequest } from "./bitbucket.js";
-import { classifyChange } from "./classify.js";
+import { classifyChange, type ChangeType } from "./classify.js";
 import { redact, repos } from "./config.js";
 import { findTickets, getTicket as jiraGetTicket } from "./jira.js";
-import { savePr, saveTicket, type StoredTicket } from "./store.js";
+import { getTicket, listTickets, savePr, saveTicket, setTicketStatus, type StoredTicket } from "./store.js";
 
 const LOCAL_FILE = "config/tickets.local.json";
 
@@ -97,7 +97,22 @@ export async function syncTickets(extraKeys: string[] = []): Promise<{ count: nu
     const wanted = new Set([...found.keys(), ...extraKeys]);
     for (const key of wanted) {
       const prs = await prsFor(key);
-      await store(found.get(key) ?? fromPr(key, prs), prs);
+      // Keep what Jira told us earlier: the pull request text must not replace it when Jira is down.
+      const known = getTicket(key);
+      await store(found.get(key) ?? (known?.source === "jira" ? known : fromPr(key, prs)), prs);
+    }
+    // Tickets stored earlier that the JQL no longer returns: they moved on, so refresh their status.
+    if (!jiraError) {
+      for (const t of listTickets()) {
+        if (wanted.has(t.key)) continue;
+        try {
+          const j = await jiraGetTicket(t.key);
+          if (t.source === "jira") setTicketStatus(t.key, j.status);
+          else saveTicket({ ...j, source: "jira" }, t.changeTypes as ChangeType[]);
+        } catch {
+          // not in Jira, or not visible: keep the stored ticket
+        }
+      }
     }
     syncState.jiraError = jiraError;
     syncState.lastSync = new Date().toISOString();

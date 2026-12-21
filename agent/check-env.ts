@@ -26,7 +26,7 @@ for (const f of ["db.md", "dashboards.md", "website.md", "test-style.md"]) {
 // .env.example must never carry values for secrets.
 if (existsSync(".env.example")) {
   for (const line of readFileSync(".env.example", "utf8").split(/\r?\n/)) {
-    const m = /^(JIRA_API_TOKEN|BITBUCKET_TOKEN|TEST_SITE_PASSWORD)=(.+)$/.exec(line);
+    const m = /^(JIRA_API_TOKEN|BITBUCKET_TOKEN|TEST_SITE_PASSWORD|SQL_PASSWORD)=(.+)$/.exec(line);
     if (m) problems.push(`.env.example has a value for ${m[1]}`);
   }
 }

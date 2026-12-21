@@ -13,7 +13,16 @@ Read-only knowledge for the agent. Never modify the repo.
 - Open a dashboard by clicking its menu path (e.g. "My Dashboards > Assemblies"), not by URL.
 
 ## Login
-The test site's normal WordPress login, with the test user from `.env` (`TEST_SITE_USER`, `TEST_SITE_PASSWORD`). Never print the password.
+The runner provides the login. Never write your own and never use a user name or password in a test. Put this line in the test
+(`base` is `TEST_SITE_URL` without the trailing slash) and call `await login(page)` once, before anything else on the page:
+
+```js
+const login = page => require(process.env.QL_LOGIN_HELPER)(page, base);
+```
+
+- It leaves the page on `base + '/'`, signed in. It reuses a real person's sign-in, so never log out and never change the profile.
+- The user is QualityLine staff and may be a super admin. If the test needs another role, check it and answer INCONCLUSIVE.
+- Without a login, every page and action URL of a company site answers 302 to `/sign-in/` (theme `qualityline-child/functions.php`), before plugin code on `init` runs. The main site `/` has no such redirect. For an anonymous check, use a new browser context without `login`.
 
 ## Rules
 - Test site only (`TEST_SITE_URL`). No production URLs anywhere.

@@ -58,7 +58,7 @@ function saveSnapshot(key: string): void {
   const dir = resolve(SAVED, key);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  for (const f of ["tests.json", "notes.md", "tests", "_testdata.md"]) {
+  for (const f of ["tests.json", "notes.md", "manual.json", "manual-steps.md", "tests", "_testdata.md"]) {
     if (existsSync(resolve(OUTPUT_DIR, key, f))) cpSync(resolve(OUTPUT_DIR, key, f), resolve(dir, f), { recursive: true });
   }
   const { changeTypes, ...ticket } = t;
@@ -96,7 +96,11 @@ if (!args.has("--no-run")) {
       console.log(`${k}: nothing to run${webReady ? "" : " (website tests need TEST_SITE_URL)"}`);
       continue;
     }
-    const s = await runTicketTests(k, { testIds: ids, triggeredBy: "demo" });
+    const s = await runTicketTests(k, { testIds: ids, triggeredBy: "demo" }).catch((e: Error) => e);
+    if (s instanceof Error) {
+      console.log(`${k}: not run - ${s.message}`);
+      continue;
+    }
     console.log(`${k}: ${s.passed}/${s.total} passed (database rows before/after: ${s.rowsBefore ?? "n/a"} / ${s.rowsAfter ?? "n/a"})`);
   }
 }

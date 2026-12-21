@@ -13,7 +13,7 @@ Action URLs are refused for anonymous visitors and non-members, user management 
 ## Coverage
 | Test | Checks |
 |---|---|
-| T1 | Anonymous action URLs answer `0` |
+| T1 | Anonymous action URLs: sign-in redirect on the company site, `0` on the main site |
 | T2 | Settings menu works for an administrator; super-admin-only commands |
 | T3 | Delete, move and send hidden from non-super admins (ticket bullet) |
 | T4 | Manage Users forms and delete script carry the token; role choices |

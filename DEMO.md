@@ -8,7 +8,8 @@ red on the local test database, open the generated script. Then the same for a w
 1. `npm run check`: must pass.
 2. SQL Server is up: `Get-Service 'MSSQL$SQL2016'` says Running (`Start-Service 'MSSQL$SQL2016'` if not).
 3. `ANTHROPIC_API_KEY` is **not** set (the Settings page says "subscription"). `claude -p "hi"` answers (`npm run doctor`).
-4. Pick the demo tickets in `config\demo.json` (now `GEN-2667` a DB and dashboard ticket, `GEN-2679` a website ticket).
+4. To run tests, a demo ticket must be in the Jira status "QA on testing server" (deployed) and Jira must be reachable. Tests are written from "Deploy to testing server" on, automatically while the app is open.
+   Pick the demo tickets in `config\demo.json` (now `GEN-2667` a DB and dashboard ticket, `GEN-2679` a website ticket).
 5. **Prepare the data once, online:** `npm run demo -- --save`
    - looks up the tickets and their pull requests, reuses `output\<KEY>` if it exists or asks Claude to generate it (a few minutes each),
      runs the SQL tests, and copies the result to `demo-saved\` (this is the fallback, keep it in git).
@@ -40,7 +41,7 @@ red on the local test database, open the generated script. Then the same for a w
 | Problem | Do this |
 |---|---|
 | Claude is slow, or the plan limit is reached ("usage limit") | You do not need Claude on stage: the tests are already generated. If you must regenerate, wait for the 5-hour window, or use the saved copy below. |
-| No network, Jira or Bitbucket down | `npm run demo -- --saved --no-run`: restores tickets, PRs, notes and tests from `demo-saved\` with no network and no Claude. |
+| No network, Jira or Bitbucket down | `npm run demo -- --saved --no-run`: restores tickets, PRs, notes and tests from `demo-saved\` with no network and no Claude. You can show them, but not run them: a run needs Jira to confirm the deployment. |
 | Jira says "not reachable" in the app | Expected while the Jira token is invalid: tickets come from Bitbucket PRs and `config\tickets.local.json`. Add a ticket by typing its key in the app and pressing Refresh. |
 | SQL Server not running | The result says so: start it with `Start-Service 'MSSQL$SQL2016'` and press Run again. |
 | The app says "API offline" | `npm run serve` in a terminal. |

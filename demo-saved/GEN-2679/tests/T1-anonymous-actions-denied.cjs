@@ -22,12 +22,22 @@ const reads = ['AJX_AS=getListASSY', 'AJX_WOACT=tsexport', 'AJX_MTDMNTS=tsexport
   try {
     const context = await browser.newContext();
     const failures = [];
-    for (const query of [...params.map(p => p + '=ql_test_noop'), ...reads]) {
-      const response = await context.request.get(base + '/?' + query, { maxRedirects: 0 });
+    const noops = params.map(p => p + '=ql_test_noop');
+    const ask = async url => {
+      const response = await context.request.get(url, { maxRedirects: 0 });
       const body = (await response.text()).replace(/^\uFEFF/, '').trim();
-      if (response.status() !== 200 || body !== '0') {
-        failures.push(query + ' -> status ' + response.status() + ', body length ' + body.length);
-      }
+      return { status: response.status(), body, location: response.headers().location || '' };
+    };
+    // Company site: the theme sends visitors who are not logged in to the sign-in page before any action runs.
+    for (const query of [...noops, ...reads]) {
+      const r = await ask(base + '/?' + query);
+      const toSignIn = r.status === 302 && new URL(r.location, base).pathname === '/sign-in/';
+      if (!toSignIn) failures.push('company site: ' + query + ' -> status ' + r.status + ', body length ' + r.body.length);
+    }
+    // Main site: no such redirect, so this is where the ticket's own check answers "0".
+    for (const query of noops) {
+      const r = await ask(new URL('/?' + query, base).href);
+      if (r.status !== 200 || r.body !== '0') failures.push('main site: ' + query + ' -> status ' + r.status + ', body length ' + r.body.length);
     }
     const page = await context.newPage();
     const errors = [];

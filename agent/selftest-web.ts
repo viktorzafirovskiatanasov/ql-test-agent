@@ -7,10 +7,11 @@ import { runWebTest } from "./run-web.js";
 const require = createRequire(import.meta.url);
 const mock = require("../tools/mock-site.cjs") as { createServer: () => import("node:http").Server; PORT: number; USER: string; PASS: string };
 
-const test = process.argv[2] ?? "output/GEN-2667/tests/T7_retests_dashboard.cjs";
+const test = process.argv[2] ?? "demo-saved/GEN-2667/tests/T7_retests_dashboard.cjs";
 const server = mock.createServer();
 await new Promise<void>((ok) => server.listen(mock.PORT, "127.0.0.1", ok));
-process.env.TEST_SITE_URL = `http://127.0.0.1:${mock.PORT}/`;
+process.env.TEST_SITE_URL = `http://127.0.0.1:${mock.PORT}/?did=1`;
+process.env.TEST_SITE_LOGIN = "password";
 process.env.TEST_SITE_USER = mock.USER;
 process.env.TEST_SITE_PASSWORD = mock.PASS;
 try {

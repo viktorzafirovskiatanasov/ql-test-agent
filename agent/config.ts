@@ -19,8 +19,20 @@ export interface RepoConfig {
 export interface Settings {
   allowedSqlServers: string[];
   allowedSqlDatabases: string[];
+  /**
+   * "session" (default): website tests reuse the sign-in made in the app. "password": they fill in TEST_SITE_USER and
+   * TEST_SITE_PASSWORD, for a test user without the e-mail code.
+   */
+  testSiteLogin?: "session" | "password";
   /** Hosts (host or host:port) of the test site(s). Empty = website tests are refused. */
   allowedTestSiteHosts?: string[];
+  /** Jira statuses that wait for deployment: tests and manual steps are written, not run. */
+  waitingStatuses?: string[];
+  /** Write tests automatically for waiting tickets while the API runs, checking Jira every checkJiraMinutes. */
+  autoGenerate?: boolean;
+  checkJiraMinutes?: number;
+  /** Jira statuses that mean "the change is on the test server". Only these tickets get their tests run. */
+  deployedStatuses?: string[];
   allowFormSubmitInWebTests: boolean;
   maxDiffChars: number;
 }
@@ -38,7 +50,7 @@ export function jiraConfig() {
     baseUrl,
     email: need("JIRA_EMAIL"),
     token: need("JIRA_API_TOKEN"),
-    jql: process.env.JIRA_JQL?.trim() || 'status = "Deploy to testing" ORDER BY updated DESC',
+    jql: process.env.JIRA_JQL?.trim() || 'status in ("Deploy to testing server", "QA on testing server") ORDER BY updated DESC',
   };
 }
 
@@ -64,6 +76,9 @@ export function sqlConfig() {
   return {
     server: process.env.SQL_SERVER?.trim() || "localhost\\SQL2016",
     database: process.env.SQL_DATABASE?.trim() || "training",
+    /** SQL login. Empty = Windows login, which only works on this PC or inside a domain. */
+    user: process.env.SQL_USER?.trim() ?? "",
+    password: process.env.SQL_PASSWORD ?? "",
     timeoutSeconds: Number(process.env.SQL_TIMEOUT_SECONDS || 120),
   };
 }
@@ -79,7 +94,7 @@ export function basicAuth(user: string, secret: string): string {
 /** Removes anything token-like from text before it is logged or stored. */
 export function redact(text: string): string {
   let out = text;
-  for (const name of ["JIRA_API_TOKEN", "BITBUCKET_TOKEN", "TEST_SITE_PASSWORD"]) {
+  for (const name of ["JIRA_API_TOKEN", "BITBUCKET_TOKEN", "TEST_SITE_PASSWORD", "SQL_PASSWORD"]) {
     const v = process.env[name]?.trim();
     if (v && v.length > 5) out = out.split(v).join("***");
   }

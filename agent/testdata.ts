@@ -2,12 +2,13 @@
 // and whether the changed procedures exist there (so Claude does not invent parameter values).
 import { sqlConfig } from "./config.js";
 import { runProc } from "./proc.js";
-import { assertTestEnvironment } from "./run-sql.js";
+import { sqlLogin, assertTestEnvironment } from "./run-sql.js";
 
 async function query(database: string, sql: string): Promise<string> {
   const cfg = sqlConfig();
   assertTestEnvironment(cfg.server, database);
-  const r = await runProc("sqlcmd", ["-S", cfg.server, "-E", "-d", database, "-h", "-1", "-W", "-s", "|", "-b", "-Q", `SET NOCOUNT ON; ${sql}`], { timeoutMs: 60_000 });
+  const login = sqlLogin(cfg);
+  const r = await runProc("sqlcmd", ["-S", cfg.server, ...login.args, "-d", database, "-h", "-1", "-W", "-s", "|", "-b", "-Q", `SET NOCOUNT ON; ${sql}`], { env: login.env, timeoutMs: 60_000 });
   if (r.code !== 0) return `(query failed: ${(r.stdout || r.stderr).trim().split("\n")[0]})`;
   return r.stdout.trim();
 }
@@ -52,6 +53,13 @@ export async function testDataSnapshot(database: string, changedFiles: string[])
   );
 
   const procs = procedureNames(changedFiles);
+  if (procs.length) {
+    const defs = procs.slice(0, 30).map((p) => `ISNULL(OBJECT_DEFINITION(OBJECT_ID('dbo.${p}')),'')`).join("+");
+    const tables = (await query(database, `DECLARE @d nvarchar(max)=${defs}; SELECT TOP 5 t.name FROM sys.tables t JOIN sys.columns c ON c.object_id=t.object_id AND c.name='Day' WHERE t.name LIKE 'OLAP[_]%' AND @d LIKE '%'+REPLACE(t.name,'_','[_]')+'%' ORDER BY t.name`)).split(/\r?\n/).filter((t) => /^OLAP_\w+$/.test(t));
+    for (const t of tables) {
+      out.push(`\n### ${database}.dbo.${t}\nColumns: ${await cols(database, t)}\nNewest months (month | rows):\n\`\`\`\n${await query(database, `SELECT TOP 8 CONVERT(char(7),[Day],120), COUNT(*) FROM dbo.[${t}] GROUP BY CONVERT(char(7),[Day],120) ORDER BY 1 DESC`)}\n\`\`\``);
+    }
+  }
   if (procs.length) {
     out.push("\n### Changed procedures in the test database");
     for (const p of procs.slice(0, 30)) {

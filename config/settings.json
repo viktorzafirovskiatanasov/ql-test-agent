@@ -1,7 +1,12 @@
 {
-  "allowedSqlServers": ["localhost\\SQL2016"],
+  "allowedSqlServers": ["localhost\\SQL2016", "tstsrv02.quality-line.org"],
   "allowedSqlDatabases": ["training", "scanfilatlanta"],
-  "allowedTestSiteHosts": ["127.0.0.1:4399"],
+  "allowedTestSiteHosts": ["127.0.0.1:4399", "tstsrv02.quality-line.org"],
+  "waitingStatuses": ["Deploy to testing server"],
+  "deployedStatuses": ["QA on testing server"],
+  "autoGenerate": true,
+  "checkJiraMinutes": 10,
+  "testSiteLogin": "session",
   "allowFormSubmitInWebTests": false,
   "maxDiffChars": 60000
 }

@@ -38,6 +38,10 @@ function stripCommentsAndStrings(sql: string): string {
  */
 export function validateSql(sql: string): string | null {
   const s = stripCommentsAndStrings(sql);
+  // Dynamic SQL hides in strings. These would escape the rolled-back transaction, so they are refused there too.
+  if (/\bxp_\w+|\bsp_(configure|OA\w+|addlinkedserver|addsrvrolemember)\b|\b(OPENROWSET|OPENDATASOURCE|OPENQUERY|RECONFIGURE)\b|\bCOMMIT\s+TRAN/i.test(sql.replace(/\/\*[\s\S]*?\*\/|--[^\r\n]*/g, " "))) {
+    return "uses a forbidden statement (also checked inside strings)";
+  }
   if (/^\s*GO\s*$/im.test(s)) return "contains GO (batch separator); a test must be one batch";
   if (/\b(COMMIT|ROLLBACK)\b/i.test(s)) return "contains COMMIT/ROLLBACK; the runner controls the transaction";
   if (/\b(BEGIN|SAVE)\s+TRAN(SACTION)?\b/i.test(s)) return "contains its own transaction; the runner adds it";
@@ -60,13 +64,29 @@ export function validateSql(sql: string): string | null {
   return null;
 }
 
-function sqlcmdArgs(server: string, database: string, file: string, timeoutSeconds: number): string[] {
+/**
+ * Login arguments for sqlcmd. A SQL login always uses an encrypted connection (-N; -C accepts the test server's
+ * self-signed certificate). The password goes through the environment, never on the command line.
+ */
+export function sqlLogin(cfg: { user: string; password: string }): { args: string[]; env: NodeJS.ProcessEnv } {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  for (const k of ["SQL_PASSWORD", "SQLCMDPASSWORD", "JIRA_API_TOKEN", "BITBUCKET_TOKEN", "TEST_SITE_PASSWORD"]) delete env[k];
+  if (!cfg.user && !cfg.password) return { args: ["-E"], env };
+  if (!cfg.user || !cfg.password) throw new Error("SQL_USER and SQL_PASSWORD must both be filled in .env (or both be empty for the Windows login).");
+  return { args: ["-U", cfg.user, "-N", "-C"], env: { ...env, SQLCMDPASSWORD: cfg.password } };
+}
+
+function sqlcmdArgs(server: string, login: string[], database: string, file: string, timeoutSeconds: number): string[] {
   // -b: non-zero exit on error. -y 0: no truncation of long values. -f: UTF-8 in and out. -t: query timeout.
   // -I: QUOTED_IDENTIFIER ON (sqlcmd's default is OFF, which indexed views and many procedures reject).
-  return ["-S", server, "-E", "-d", database, "-i", file, "-b", "-I", "-y", "0", "-s", "\t", "-f", "65001", "-t", String(timeoutSeconds)];
+  return ["-S", server, ...login, "-d", database, "-i", file, "-b", "-I", "-y", "0", "-s", "\t", "-f", "65001", "-t", String(timeoutSeconds)];
 }
 
 function connectionHint(text: string): string {
+  if (/login failed/i.test(text)) return `SQL Server refused the login: check SQL_USER and SQL_PASSWORD in .env. Details: ${text.trim().split("\n").slice(0, 2).join(" ")}`;
+  if (!/^(localhost|\.|\(local\)|127\.0\.0\.1)/i.test(sqlConfig().server) && /login timeout|could not open a connection|server was not found|network-related|Named Pipes|TCP Provider/i.test(text)) {
+    return `Cannot connect to SQL Server ${sqlConfig().server}. Details: ${text.trim().split("\n")[0]}`;
+  }
   if (/login timeout|could not open a connection|server was not found|network-related|Named Pipes|TCP Provider/i.test(text)) {
     return `Cannot connect to SQL Server. Is the instance running? In PowerShell: Get-Service *SQL* ; Start-Service 'MSSQL$SQL2016'. Details: ${text.trim().split("\n")[0]}`;
   }
@@ -98,7 +118,8 @@ export async function runSqlTest(testFile: string, scratchFile: string, database
   mkdirSync(dirname(scratchFile), { recursive: true });
   writeFileSync(scratchFile, "﻿" + wrapped, "utf8");
 
-  const r = await runProc("sqlcmd", sqlcmdArgs(cfg.server, database, scratchFile, cfg.timeoutSeconds), { timeoutMs: (cfg.timeoutSeconds + 15) * 1000 });
+  const login = sqlLogin(cfg);
+  const r = await runProc("sqlcmd", sqlcmdArgs(cfg.server, login.args, database, scratchFile, cfg.timeoutSeconds), { env: login.env, timeoutMs: (cfg.timeoutSeconds + 15) * 1000 });
   const durationMs = Date.now() - started;
   if (r.timedOut) return { testName: "", passed: false, detail: "", error: `Timed out after ${cfg.timeoutSeconds}s (transaction rolled back)`, durationMs };
   if (/^Timeout expired/m.test(r.stdout)) return { testName: "", passed: false, detail: "", error: `Timed out after ${cfg.timeoutSeconds}s (transaction rolled back)`, durationMs };
@@ -117,8 +138,9 @@ export async function runSqlTest(testFile: string, scratchFile: string, database
 export async function totalRows(database = sqlConfig().database): Promise<number> {
   const cfg = sqlConfig();
   assertTestEnvironment(cfg.server, database);
+  const login = sqlLogin(cfg);
   const q = "SET NOCOUNT ON; SELECT SUM(CAST(row_count AS bigint)) FROM sys.dm_db_partition_stats WHERE index_id IN (0,1) AND OBJECTPROPERTY(object_id,'IsUserTable') = 1";
-  const r = await runProc("sqlcmd", ["-S", cfg.server, "-E", "-d", database, "-h", "-1", "-W", "-b", "-Q", q], { timeoutMs: 60_000 });
+  const r = await runProc("sqlcmd", ["-S", cfg.server, ...login.args, "-d", database, "-h", "-1", "-W", "-b", "-Q", q], { env: login.env, timeoutMs: 60_000 });
   if (r.code !== 0) throw new Error(connectionHint(r.stdout || r.stderr));
   return Number(r.stdout.trim().split(/\s+/)[0]);
 }

@@ -4,15 +4,17 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { basename, resolve } from "node:path";
 import { pullRequestDiff } from "./bitbucket.js";
 import { claudeMaxTurns, OUTPUT_DIR, redact, repos, sqlConfig, ROOT, type RepoConfig } from "./config.js";
+import { assertCanGenerate, isWaiting } from "./deploy.js";
+import { coverageProblems, manualMarkdown, type CoverageLine, type ManualTest } from "./manual.js";
 import { runProc } from "./proc.js";
-import { validateSql } from "./run-sql.js";
+import { scriptProblems } from "./script-check.js";
 import { finishGeneration, getPrs, getTicket, lastOkGeneration, replaceTests, startGeneration, type StoredPr, type StoredTest } from "./store.js";
 import { testDataSnapshot } from "./testdata.js";
 import { baseWorktree, removeTicketWorktrees, ticketWorktree } from "./workspace.js";
 
 const SCHEMA = {
   type: "object",
-  required: ["notes", "tests"],
+  required: ["notes", "tests", "manualTests", "coverage"],
   properties: {
     notes: { type: "string" },
     tests: {
@@ -31,11 +33,39 @@ const SCHEMA = {
         },
       },
     },
+    manualTests: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["title", "covers", "preparation", "steps"],
+        properties: {
+          title: { type: "string" },
+          covers: { type: "string" },
+          preparation: { type: "array", items: { type: "string" } },
+          steps: {
+            type: "array",
+            items: { type: "object", required: ["action", "expected"], properties: { action: { type: "string" }, expected: { type: "string" } } },
+          },
+        },
+      },
+    },
+    coverage: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["requirement", "coveredBy", "reason"],
+        properties: { requirement: { type: "string" }, coveredBy: { type: "array", items: { type: "string" } }, reason: { type: "string" } },
+      },
+    },
   },
 };
 
 const running = new Set<string>();
 const read = (p: string) => readFileSync(resolve(ROOT, p), "utf8");
+
+/** Declined and superseded pull requests are not part of the change. */
+export const usablePrs = (prs: StoredPr[]): StoredPr[] => prs.filter((p) => !/^(DECLINED|SUPERSEDED)$/i.test(p.state));
+export const commitsOf = (prs: StoredPr[]): string => prs.map((p) => `${p.repoSlug}@${p.commit}`).sort().join(",");
 
 export const ticketOutputDir = (key: string) => resolve(OUTPUT_DIR, key);
 
@@ -88,10 +118,10 @@ function promptFor(args: {
   for (const d of args.dirs) parts.push(`- ${d.label}: ${d.path}`);
   parts.push("The PR folders are checked out at the PR's source commit (the state after the change). Base folders are the default branch.");
 
-  if (types.has("db") || types.has("dashboards")) parts.push(`\n# Test data\nSQL tests run on database \`${args.database}\`.\n\n${args.testData}`);
-  if (args.hasWeb) parts.push("\n# Website tests\nWebsite tests run against the test site given by TEST_SITE_URL with the test user; do not assume anything about the site's data.");
+  if (args.testData) parts.push(`\n# Test data\n${args.hasWeb ? "This is the database of the test environment. Website tests may use these names to know what to look for.\n" : ""}SQL tests run on database \`${args.database}\`.\n\n${args.testData}`);
+  if (isWaiting(t.status)) parts.push("\n# Not deployed yet\nThis change is not on the test server yet. The tests run after the deployment. The snapshot above was taken before it: changed procedures may be missing or have the old parameters there. Write for the state after the change, and take parameters from the code.");
+  if (args.hasWeb) parts.push("\n# Website tests\nWebsite tests run against the test site given by TEST_SITE_URL with the test user; do not assume data that is not in the snapshot.");
 
-  parts.push("\nNow write the tests. Answer with the JSON only.");
   return parts.join("\n");
 }
 
@@ -110,8 +140,8 @@ export async function generateTests(key: string, opts: { force?: boolean; log?: 
   const log = opts.log ?? ((m: string) => console.log(m));
   if (running.has(key)) return { status: "failed", tests: 0, message: "generation already running for this ticket" };
   running.add(key);
-  const prs = getPrs(key);
-  const commits = prs.map((p) => `${p.repoSlug}@${p.commit}`).sort().join(",");
+  const prs = usablePrs(getPrs(key));
+  const commits = commitsOf(prs);
   const genId = startGeneration(key, commits);
   const outDir = ticketOutputDir(key);
   const repoList = repos();
@@ -121,9 +151,10 @@ export async function generateTests(key: string, opts: { force?: boolean; log?: 
   };
   try {
     if (process.env.ANTHROPIC_API_KEY) return fail("ANTHROPIC_API_KEY is set: claude -p would bill API usage. Unset it.");
-    const ticket = getTicket(key);
-    if (!ticket) return fail(`ticket ${key} is not known: run "npm run tickets" first`);
+    if (!getTicket(key)) return fail(`ticket ${key} is not known: run "npm run tickets" first`);
     if (prs.length === 0) return fail(`no pull request found for ${key} (branch name must contain the ticket key)`);
+    await assertCanGenerate(key);
+    const ticket = getTicket(key) as NonNullable<ReturnType<typeof getTicket>>; // with the status just read
 
     const prev = lastOkGeneration(key);
     if (!opts.force && prev && prev.commits === commits && existsSync(resolve(outDir, "tests.json"))) {
@@ -160,15 +191,14 @@ export async function generateTests(key: string, opts: { force?: boolean; log?: 
     }
 
     const database = sqlConfig().database;
-    const sqlTouched = have.has("db") || have.has("dashboards");
-    const testData = sqlTouched ? await testDataSnapshot(database, prs.flatMap((p) => p.files)) : "";
+    const testData = await testDataSnapshot(database, prs.flatMap((p) => p.files));
     if (testData) writeFileSync(resolve(outDir, "_testdata.md"), testData);
 
     const prompt = promptFor({ key, ticket, prs, diffs, dirs, testData, database, hasWeb: have.has("website") });
     writeFileSync(resolve(outDir, "_prompt.md"), redact(prompt));
 
     const env = { ...process.env };
-    for (const k of ["JIRA_API_TOKEN", "BITBUCKET_TOKEN", "TEST_SITE_PASSWORD", "ANTHROPIC_API_KEY"]) delete env[k];
+    for (const k of ["JIRA_API_TOKEN", "BITBUCKET_TOKEN", "TEST_SITE_PASSWORD", "SQL_PASSWORD", "SQLCMDPASSWORD", "ANTHROPIC_API_KEY"]) delete env[k];
     const cliArgs = [
       "-p",
       "--tools", "Read,Grep,Glob",
@@ -180,45 +210,65 @@ export async function generateTests(key: string, opts: { force?: boolean; log?: 
       ...dirs.slice(1).flatMap((d) => ["--add-dir", d.path]),
     ];
     const timeoutMin = Number(process.env.CLAUDE_TIMEOUT_MINUTES || 25);
-    log(`[${key}] running claude (max ${claudeMaxTurns()} turns, ${timeoutMin} min limit)`);
-    const started = Date.now();
-    const r = await runProc("claude", cliArgs, { cwd: dirs[0]?.path, input: prompt, timeoutMs: timeoutMin * 60_000, env });
-    const logObj: Record<string, unknown> = { exitCode: r.code, timedOut: r.timedOut, seconds: Math.round((Date.now() - started) / 1000), stderr: r.stderr.slice(-2000) };
+    const runs: Record<string, unknown>[] = [];
+    const ask = async (text: string): Promise<{ answer?: Answer; error: string; code: number | null }> => {
+      const started = Date.now();
+      const r = await runProc("claude", cliArgs, { cwd: dirs[0]?.path, input: text, timeoutMs: timeoutMin * 60_000, env });
+      const logObj: Record<string, unknown> = { exitCode: r.code, timedOut: r.timedOut, seconds: Math.round((Date.now() - started) / 1000), stderr: r.stderr.slice(-2000) };
+      let parsed: { result?: string; structured_output?: Answer; is_error?: boolean; subtype?: string; num_turns?: number; total_cost_usd?: number } = {};
+      try {
+        parsed = JSON.parse(r.stdout);
+        Object.assign(logObj, { subtype: parsed.subtype, isError: parsed.is_error, turns: parsed.num_turns, costUsdListPrice: parsed.total_cost_usd });
+      } catch {
+        logObj.stdout = r.stdout.slice(-2000);
+      }
+      runs.push(logObj);
+      writeFileSync(resolve(outDir, "claude-run.json"), JSON.stringify(runs, null, 2));
+      if (r.timedOut) return { error: `Claude did not finish in ${timeoutMin} minutes`, code: r.code };
+      const a = parsed.structured_output;
+      if (r.code !== 0 || !a || !Array.isArray(a.tests) || !Array.isArray(a.manualTests) || !Array.isArray(a.coverage)) {
+        const why = parsed.subtype === "error_max_turns" ? `Claude hit the ${claudeMaxTurns()}-turn limit (raise CLAUDE_MAX_TURNS)` : parsed.result?.slice(0, 300) || r.stderr.slice(0, 300) || "no structured result";
+        return { error: `Claude run failed: ${redact(why)}`, code: r.code };
+      }
+      a.tests.forEach((t, i) => (t.id = String(t.id || `T${i + 1}`).replace(/[^A-Za-z0-9_-]/g, "")));
+      return { answer: a, error: "", code: r.code };
+    };
+    const problemsOf = async (a: Answer) => [
+      ...(await scriptProblems(a.tests, resolve(outDir, "_check"), database)),
+      ...coverageProblems(a.coverage, a.tests.map((t) => t.id), a.manualTests.length),
+    ];
 
-    let parsed: { result?: string; structured_output?: { notes: string; tests: Test[] }; is_error?: boolean; subtype?: string; num_turns?: number; total_cost_usd?: number } = {};
-    try {
-      parsed = JSON.parse(r.stdout);
-      Object.assign(logObj, { subtype: parsed.subtype, isError: parsed.is_error, turns: parsed.num_turns, costUsdListPrice: parsed.total_cost_usd });
-    } catch {
-      logObj.stdout = r.stdout.slice(-2000);
-    }
-    writeFileSync(resolve(outDir, "claude-run.json"), JSON.stringify(logObj, null, 2));
+    log(`[${key}] 1/2 writing tests and manual steps (max ${claudeMaxTurns()} turns, ${timeoutMin} min limit)`);
+    const draft = await ask(`${prompt}\n\nNow write the tests and the manual tests. Answer with the JSON only.`);
+    if (!draft.answer) return fail(draft.error, draft.code);
+    let out = draft.answer;
+    let problems = await problemsOf(out);
 
-    if (r.timedOut) return fail(`Claude did not finish in ${timeoutMin} minutes`, r.code);
-    const out = parsed.structured_output;
-    if (r.code !== 0 || !out || !Array.isArray(out.tests)) {
-      const why = parsed.subtype === "error_max_turns" ? `Claude hit the ${claudeMaxTurns()}-turn limit (raise CLAUDE_MAX_TURNS)` : parsed.result?.slice(0, 300) || r.stderr.slice(0, 300) || "no structured result";
-      return fail(`Claude run failed: ${redact(why)}`, r.code);
-    }
+    log(`[${key}] 2/2 reviewing ${out.tests.length} test(s) against the ticket`);
+    const found = problems.length ? problems.map((p) => `- ${p}`).join("\n") : "(none)";
+    const review = await ask(`${prompt}\n\n---\n${read("prompts/review-tests.md")}\n## Problems found by the checker\n${found}\n\n## The draft\n\`\`\`json\n${JSON.stringify(out, null, 1)}\n\`\`\`\n\nAnswer with the complete corrected JSON only.`);
+    const warnings: string[] = [];
+    if (review.answer && (review.answer.tests.length > 0 || out.tests.length === 0)) {
+      const after = await problemsOf(review.answer);
+      if (after.length <= problems.length) {
+        out = review.answer;
+        problems = after;
+      } else warnings.push("The second review pass made the scripts worse, so the first draft was kept.");
+    } else warnings.push(`The second review pass did not finish, so this is the first draft. ${review.error}`);
+    warnings.push(...problems);
 
     // Write the tests. Only plain file names, only inside output\<KEY>\tests\.
     const testsDir = resolve(outDir, "tests");
     rmSync(testsDir, { recursive: true, force: true });
     mkdirSync(testsDir, { recursive: true });
-    const warnings: string[] = [];
     const stored: StoredTest[] = [];
     const entries: Record<string, unknown>[] = [];
     for (const [i, t] of out.tests.entries()) {
-      const id = `${key}/${String(t.id || `T${i + 1}`).replace(/[^A-Za-z0-9_-]/g, "")}`;
+      const id = `${key}/${t.id || `T${i + 1}`}`;
       const file = `tests/${safeName(t.filename, t.type === "sql" ? ".sql" : ".cjs")}`;
       let content = t.content;
       if (t.type === "sql") {
-        const unsafe = validateSql(content);
-        if (unsafe) warnings.push(`${id} (${t.title}): ${unsafe}; it is kept but the runner will refuse it.`);
         content = content.replace(/\r?\n/g, "\r\n");
-      } else {
-        const url = /https?:\/\/(?!localhost|127\.0\.0\.1)[^\s'"`]+/.exec(content);
-        if (url) warnings.push(`${id} (${t.title}): contains a hard-coded URL (${url[0]}); the runner will refuse it.`);
       }
       writeFileSync(resolve(outDir, file), content);
       stored.push({ id, ticketKey: key, type: t.type, title: t.title, why: t.why, file, expects: t.expects });
@@ -227,16 +277,26 @@ export async function generateTests(key: string, opts: { force?: boolean; log?: 
     writeFileSync(resolve(outDir, "tests.json"), JSON.stringify(entries, null, 2));
     const notes = `${out.notes.trim()}\n${warnings.length ? `\n## Checks by the agent\n${warnings.map((w) => `- ${w}`).join("\n")}\n` : ""}`;
     writeFileSync(resolve(outDir, "notes.md"), notes);
+    const people = { manualTests: out.manualTests, coverage: out.coverage };
+    writeFileSync(resolve(outDir, "manual.json"), JSON.stringify(people, null, 2));
+    writeFileSync(resolve(outDir, "manual-steps.md"), manualMarkdown(key, ticket.summary, people));
     replaceTests(key, stored);
-    finishGeneration(genId, "ok", r.code, null, stored.length);
+    finishGeneration(genId, "ok", 0, null, stored.length);
     log(`[${key}] ${stored.length} test(s) written to output\\${key}`);
-    return { status: "ok", tests: stored.length, message: `${stored.length} test(s) generated` };
+    return { status: "ok", tests: stored.length, message: `${stored.length} test(s) and ${out.manualTests.length} manual test(s) written` };
   } catch (e) {
     return fail(redact((e as Error).message));
   } finally {
     running.delete(key);
     await removeTicketWorktrees(key, repoList).catch(() => undefined);
   }
+}
+
+interface Answer {
+  notes: string;
+  tests: Test[];
+  manualTests: ManualTest[];
+  coverage: CoverageLine[];
 }
 
 interface Test {

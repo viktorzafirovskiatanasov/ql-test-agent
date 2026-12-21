@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS results (
 );
 `);
 
+if (!(db.prepare("PRAGMA table_info(generations)").all() as { name: string }[]).some((c) => c.name === "pid")) db.exec("ALTER TABLE generations ADD COLUMN pid INTEGER");
+
 export type Row = Record<string, unknown>;
 const now = () => new Date().toISOString();
 
@@ -67,6 +69,10 @@ export function saveTicket(t: StoredTicket, changeTypes: ChangeType[]): void {
     t.key, t.summary, t.status, t.description, t.acceptanceCriteria, JSON.stringify(t.components), JSON.stringify(t.labels),
     t.url, t.source, JSON.stringify(changeTypes), now(),
   );
+}
+
+export function setTicketStatus(key: string, status: string): void {
+  run("UPDATE tickets SET status = ? WHERE key = ?", status, key);
 }
 
 export interface StoredPr {
@@ -145,8 +151,10 @@ export function listTickets() {
   });
 }
 
-/** green / red / not run, from the latest result of each test. */
-export function lastResult(ticketKey: string, testCount?: number): "green" | "red" | "not run" {
+export type Verdict = "green" | "red" | "inconclusive" | "not run";
+
+/** From the latest result of each test. passed is 1, 0, or null for inconclusive. */
+export function lastResult(ticketKey: string, testCount?: number): Verdict {
   const rows = all(
     `SELECT r.passed FROM results r JOIN tests t ON t.id = r.test_id
      WHERE t.ticket_key = ? AND r.id = (SELECT MAX(id) FROM results WHERE test_id = r.test_id)`,
@@ -154,7 +162,9 @@ export function lastResult(ticketKey: string, testCount?: number): "green" | "re
   );
   const total = testCount ?? Number(one("SELECT COUNT(*) AS n FROM tests WHERE ticket_key = ?", ticketKey)?.n ?? 0);
   if (rows.length === 0 || total === 0) return "not run";
-  return rows.every((x) => x.passed === 1) && rows.length === total ? "green" : rows.some((x) => x.passed !== 1) ? "red" : "not run";
+  if (rows.some((x) => x.passed === 0)) return "red";
+  if (rows.length < total) return "not run";
+  return rows.every((x) => x.passed === 1) ? "green" : "inconclusive";
 }
 
 export interface StoredTest {
@@ -197,13 +207,17 @@ export function getTest(id: string): StoredTest | undefined {
 }
 
 export function startGeneration(ticketKey: string, commits: string): number {
-  return Number(run("INSERT INTO generations (ticket_key, commits, started_at, status) VALUES (?,?,?, 'running')", ticketKey, commits, now()).lastInsertRowid);
+  return Number(run("INSERT INTO generations (ticket_key, commits, started_at, status, pid) VALUES (?,?,?, 'running', ?)", ticketKey, commits, now(), process.pid).lastInsertRowid);
 }
 export function finishGeneration(id: number, status: "ok" | "failed", exitCode: number | null, error: string | null, testCount: number): void {
   run("UPDATE generations SET finished_at=?, status=?, exit_code=?, error=?, test_count=? WHERE id=?", now(), status, exitCode, error, testCount, id);
 }
 export function lastGeneration(ticketKey: string): Row | undefined {
   return one("SELECT * FROM generations WHERE ticket_key = ? ORDER BY id DESC LIMIT 1", ticketKey);
+}
+/** How often generation failed for exactly these commits. */
+export function failedGenerations(ticketKey: string, commits: string): number {
+  return Number(one("SELECT COUNT(*) AS n FROM generations WHERE ticket_key = ? AND commits = ? AND status = 'failed'", ticketKey, commits)?.n ?? 0);
 }
 export function lastOkGeneration(ticketKey: string): Row | undefined {
   return one("SELECT * FROM generations WHERE ticket_key = ? AND status = 'ok' ORDER BY id DESC LIMIT 1", ticketKey);

@@ -17,6 +17,13 @@ automated tests that check the change **against what the ticket says should now 
 6. Be honest. If something cannot be tested here (no data, needs a customer database that is not available, needs a login you do not
    have), say so in `notes`. Do not invent a test that always passes.
 
+7. **Cover the whole ticket.** Split the ticket (summary, description, acceptance criteria) into single requirements and list each one in
+   `coverage`. Each is checked by an automated test, by a manual test, or has a reason why it cannot be checked.
+8. **Know what would make the test fail.** Before you write a test, name the wrong behaviour it must catch. If it would also pass without
+   the change, it does not test the ticket.
+9. **No data is not a bug.** If a precondition is missing (no rows in the period, test user has the wrong role), the test answers
+   INCONCLUSIVE, see below. Do not use the newest period blindly: let the script look for the latest period that has the data it needs.
+
 ## What you can and cannot do
 
 - You may only read and search files (Read, Grep, Glob). You cannot run anything. You do not write files yourself:
@@ -43,6 +50,7 @@ END
 SELECT 'MyProc exists' AS TestName, 1 AS Passed, 'found' AS Detail;
 ```
 
+- If the data the test needs is not there: `Passed = 0` and a `Detail` that starts with `INCONCLUSIVE: ` and says what is missing.
 - To call a procedure and check its result columns, use a temp table and `INSERT ... EXEC` inside `BEGIN TRY ... BEGIN CATCH`;
   in the CATCH block return `Passed = 0` with `ERROR_MESSAGE()` as the `Detail`.
 - List parameters of the dashboards' procedures are quoted comma-separated strings, for example `'''A'',''B'''`.
@@ -59,13 +67,26 @@ SELECT 'MyProc exists' AS TestName, 1 AS Passed, 'found' AS Detail;
 - A Node script in CommonJS (`.cjs`) in the style of the existing tests of the `ql-ai-chat` plugin (`tests/*.cjs`):
   `'use strict'`, `node:assert/strict`, `const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');`
   and `process.env.BROWSER_CHANNEL || 'msedge'` for the browser.
-- Read `TEST_SITE_URL`, `TEST_SITE_USER`, `TEST_SITE_PASSWORD` from `process.env`. Never hard-code a site URL or a password.
-  Log in through the normal WordPress login page.
+- Read `TEST_SITE_URL` from `process.env`. Never hard-code a site URL, and never use a user name or password.
+  Log in with the `login` line given in the website background.
 - Open the page through the sidebar **menu path** (`.sidebar nav > ul.nav > li`, submenus `ul.nav-sub > li`, items `a`
   by their title text). Never hard-code a dashboard `did`.
 - Check the changed element or behaviour, collect console errors (`page.on('console', ...)` and `pageerror`) and assert there are none.
 - Save a screenshot to `path.join(process.env.SCREENSHOT_DIR || '.', '<test id>.png')`.
+- If a precondition is missing, throw an error whose message starts with `INCONCLUSIVE: ` and says what is missing.
 - Do not submit forms that change data. Close the browser in a `finally`. Exit code 0 means pass; throw on failure.
+
+## Manual tests (for QA)
+
+Write 1 to 6 manual tests for a QA person who knows the product but has not read the code. They cover what the automated tests cannot check
+well: how it looks, whole workflows, other user roles, actions that change data, other browsers. If an automated test already covers a
+point completely, do not repeat it.
+
+- `title`: what is checked. `covers`: the ticket line it belongs to.
+- `preparation`: role of the user, data that must exist, the page to start on. Say it if a step changes data, and how to undo it.
+- `steps`: one action per step with the menu path and the exact names on the screen, and one visible `expected` result per step.
+  Take names from the code, not from memory. Do not name a customer or production server.
+- They run on the test site only, after the deployment.
 
 ## The answer (JSON)
 
@@ -79,3 +100,6 @@ SELECT 'MyProc exists' AS TestName, 1 AS Passed, 'found' AS Detail;
   - `expects`: what a pass looks like, in plain words
   - `filename`: a plain file name ending in `.sql` (for sql) or `.cjs` (for playwright), no folders
   - `content`: the whole file
+- `manualTests`: the manual tests described above, in order. They are called `M1`, `M2`, ... in `coverage`.
+- `coverage`: one entry for every requirement in the ticket: `requirement` (short, in the ticket's words), `coveredBy` (ids such as
+  `T1`, `M2`, or empty) and `reason` (why it is not checked, otherwise an empty string).

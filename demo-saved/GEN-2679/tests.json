@@ -5,7 +5,7 @@
     "title": "Anonymous visitors are refused on action URLs",
     "why": "The ticket says dashboard actions by URL are blocked for visitors who are not members of the site.",
     "file": "tests/T1-anonymous-actions-denied.cjs",
-    "expects": "Every action URL requested without a login answers with status 200 and the body \"0\"."
+    "expects": "Without a login, every action URL on the company site redirects to the sign-in page, and on the main site answers \"0\"."
   },
   {
     "id": "T2",

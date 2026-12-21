@@ -9,7 +9,7 @@ const PASS = "mockpass";
 
 const page = (body) => `<!doctype html><html><head><meta charset="utf-8"><title>Mock site</title></head><body>${body}</body></html>`;
 
-const login = page(`<form method="post" action="/wp-login.php"><input id="user_login" name="log"><input id="user_pass" name="pwd" type="password"><input id="wp-submit" type="submit" value="Log In"></form>`);
+const login = page(`<form method="post" action="/wp-login.php"><input name="log"><input name="pwd" type="password"><button id="sign-submit" type="submit">Sign in</button></form>`);
 
 const home = (opened) => page(`
 <div class="sidebar"><nav><ul class="nav">
@@ -27,15 +27,19 @@ function createServer() {
       req.on("end", () => {
         const p = new URLSearchParams(body);
         if (p.get("log") === USER && p.get("pwd") === PASS) {
-          res.writeHead(302, { "Set-Cookie": "mock=1; Path=/", Location: "/" });
-        } else res.writeHead(302, { Location: "/wp-login.php?failed=1" });
+          res.writeHead(302, { "Set-Cookie": `wordpress_logged_in_mock=${USER}%7C${Math.floor(Date.now() / 1000) + 3600}%7Ct%7Ch; Path=/; HttpOnly`, Location: "/" });
+        } else res.writeHead(302, { Location: "/sign-in/?login=failed" });
         res.end();
       });
       return;
     }
+    // Like the real site: everything leads to /sign-in/ until the visitor is logged in.
+    if (url.pathname === "/wp-login.php" || (url.pathname !== "/sign-in/" && !(req.headers.cookie || "").includes(`wordpress_logged_in_mock=${USER}%7C`))) {
+      res.writeHead(302, { Location: "/sign-in/?login=required" });
+      return void res.end();
+    }
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    if (url.pathname === "/wp-login.php") return void res.end(login);
-    if (!(req.headers.cookie || "").includes("mock=1")) return void res.end(login);
+    if (url.pathname === "/sign-in/") return void res.end(login);
     res.end(home(url.searchParams.has("retests")));
   });
 }

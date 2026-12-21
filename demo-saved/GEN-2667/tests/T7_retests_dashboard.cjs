@@ -4,19 +4,20 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
+const base = String(process.env.TEST_SITE_URL || '').replace(/\/+$/, '');
+
+const login = page => require(process.env.QL_LOGIN_HELPER)(page, base);
+
 (async () => {
-  const { TEST_SITE_URL, TEST_SITE_USER, TEST_SITE_PASSWORD } = process.env;
-  assert.ok(TEST_SITE_URL && TEST_SITE_USER && TEST_SITE_PASSWORD, 'TEST_SITE_URL, TEST_SITE_USER and TEST_SITE_PASSWORD are required');
+  const { TEST_SITE_URL } = process.env;
+  assert.ok(TEST_SITE_URL, 'TEST_SITE_URL is required');
 
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' });
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
     const errors = [];
 
-    await page.goto(new URL('wp-login.php', TEST_SITE_URL.replace(/\/?$/, '/')).href);
-    await page.fill('#user_login', TEST_SITE_USER);
-    await page.fill('#user_pass', TEST_SITE_PASSWORD);
-    await Promise.all([page.waitForLoadState('networkidle'), page.click('#wp-submit')]);
+    await login(page);
     if (!(await page.locator('.sidebar nav > ul.nav').count())) {
       await page.goto(TEST_SITE_URL);
     }
